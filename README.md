@@ -65,6 +65,12 @@ Areas are stored as their centroid. Types, the truck-network list (`TRUCK_PATTER
 places server's Overpass queries (`internal/geo` in the private repository; comments in `places.lua` say which
 part), so local and Overpass answers agree. **Change both together.**
 
+## Coverage stats
+
+A run for all of Europe also publishes `coverage-stats.json` in the same release (`data`): the number of places per
+type and the OpenStreetMap date of the import. The halta.camp site copies it every week (its `destinations.yml`) for
+the counts and the data date on its start page and /about-the-data/.
+
 ## Ski-area file
 
 `ski-areas.json` answers one question for all of Europe: **which ski areas have a motorhome stopover or campsite

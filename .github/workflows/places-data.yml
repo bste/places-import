@@ -88,6 +88,18 @@ jobs:
       # https://github.com/bste/places-import/releases/download/data/ski-areas.json
       # https://github.com/bste/places-import/releases/download/data/ski-lifts.json
       # Only a run for all of Europe replaces it; a missing file (the export failed) keeps the last one.
+      # The site's place counts and data date (halta.camp, web/src/data/coverage-stats.json, copied by its
+      # destinations.yml): the counts per type and the OpenStreetMap date of this import.
+      - name: Coverage stats
+        if: env.REGIONS == 'europe'
+        run: |
+          docker run --rm --network host $PG --entrypoint psql places-import -X -A -t -c "
+            SELECT json_build_object(
+              '_note', 'Written by the weekly import (bste/places-import, places-data.yml): places per type and the OpenStreetMap data date.',
+              'osmDataDate', to_char((SELECT osm_timestamp FROM places_new.meta LIMIT 1) AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+              'counts', (SELECT json_object_agg(type, n ORDER BY type) FROM (SELECT type, count(*) AS n FROM places_new.poi GROUP BY type) t))" \
+            > /mnt/places-data/coverage-stats.json
+          cat /mnt/places-data/coverage-stats.json >> "$GITHUB_STEP_SUMMARY"
       - name: Publish ski-areas.json
         if: env.REGIONS == 'europe'
         env:
@@ -102,6 +114,12 @@ jobs:
           gh release view data >/dev/null 2>&1 || gh release create data --title "Data" \
             --notes "Files built by the weekly import. ski-areas.json: ski areas in Europe with a motorhome stopover or campsite within 2 km of a lift. ski-lifts.json: every ski area with its lifts. Data © OpenStreetMap contributors (ODbL)."
           gh release upload data "$f" "$lifts" --clobber
+          stats=/mnt/places-data/coverage-stats.json
+          if jq -e '.counts.campsite > 0 and (.osmDataDate | test("^[0-9]{4}-"))' "$stats" > /dev/null 2>&1; then
+            gh release upload data "$stats" --clobber
+          else
+            echo "::warning::No valid coverage-stats.json from this import; the published file stays as it is."
+          fi
           {
             echo "### ski-areas.json"
             echo '```'
