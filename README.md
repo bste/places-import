@@ -31,6 +31,10 @@ download → filter → merge → osm2pgsql → post.sql    docker pull places-d
 4. `post.sql`:
    - converts geometries to `geography` and creates the indexes (also one on settlement names by their first
      letters, for the places server's "did you mean");
+   - writes `name_variant`: every name a village, town, city or ski area is searched by – its name, the other
+     names `places.lua` keeps in `settlement.variants` (`name:sl/de/it/en/fr/hu/hr`, `alt_name`, `official_name`,
+     … and the parts of a bilingual name such as "Bruneck - Brunico"), and for ski areas `name:xx` and `alt_name`
+     – indexed by their first letters, for "did you mean" ("Brunica" → Brunico, "Krobplatz" → Kronplatz);
    - sets `bste:motorway=yes` on fuel stations within 250 m of `highway=services`/`rest_area` or 60 m of a
      motorway or trunk + `motorroad=yes` road (`places.lua` already sets `bste:truck_only=yes`);
    - writes `coverage` (one row per extract plus the unioned row `ALL`) and `meta` (import time, OSM data time).
@@ -40,7 +44,7 @@ download → filter → merge → osm2pgsql → post.sql    docker pull places-d
    - **refuses to continue** if there are fewer than `MIN_POI` places, so a broken import never replaces good data;
    - swaps `places_new` → `places` in one transaction and grants `SELECT` to `mcp_ro` (if that role exists).
 
-Tables after the import: `places.poi`, `places.settlement`, `places.coverage`, `places.meta` (and
+Tables after the import: `places.poi`, `places.settlement`, `places.name_variant`, `places.coverage`, `places.meta` (and
 `osm2pgsql_properties`, which the MCP ignores). An existing `places` schema is replaced completely.
 
 Types in `poi.type`:
