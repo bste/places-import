@@ -54,6 +54,25 @@ UPDATE poi p
 DROP TABLE road;
 DROP TABLE services;
 
+-- 2b. Every name a place or ski area is searched by, for the places server's "did you mean" (geocode found nothing:
+--     "Brunica" -> Brunico, "Krobplatz" -> Kronplatz): the name itself, its variants (places.lua name_variants) and,
+--     for ski areas, name:xx / alt_name and the parts of a bilingual name. Searched by its first letters.
+CREATE TABLE name_variant AS
+SELECT DISTINCT v.variant, s.name, s.place AS kind, s.population, s.geom
+  FROM settlement s,
+       LATERAL (SELECT s.name AS variant
+                UNION SELECT jsonb_array_elements_text(coalesce(s.variants, '[]'::jsonb))) v
+ WHERE s.place IN ('city', 'town', 'village')
+UNION
+SELECT DISTINCT trim(v.variant), p.name, 'ski_area', NULL::int, p.geom
+  FROM poi p,
+       LATERAL (SELECT p.name AS variant
+                UNION SELECT regexp_split_to_table(p.name, ' [-/] ')
+                UNION SELECT p.tags->>k FROM unnest(ARRAY['name:sl', 'name:de', 'name:it', 'name:en', 'name:fr']) k
+                UNION SELECT unnest(string_to_array(p.tags->>'alt_name', ';'))) v
+ WHERE p.type = 'ski_area' AND p.name IS NOT NULL AND v.variant IS NOT NULL AND trim(v.variant) <> '';
+CREATE INDEX name_variant_prefix_idx ON name_variant (lower(variant) text_pattern_ops);
+
 -- 3. Coverage: one unioned row for the MCP's Covers() check
 INSERT INTO coverage (country, geom)
 SELECT 'ALL', ST_Union(geom::geometry)::geography FROM coverage;
@@ -62,6 +81,6 @@ SELECT 'ALL', ST_Union(geom::geometry)::geography FROM coverage;
 CREATE TABLE meta (imported_at timestamptz NOT NULL, osm_timestamp timestamptz NOT NULL);
 INSERT INTO meta VALUES (now(), :'osm_ts');
 
-ANALYZE poi; ANALYZE settlement; ANALYZE coverage;
+ANALYZE poi; ANALYZE settlement; ANALYZE name_variant; ANALYZE coverage;
 
 -- Sanity check and swap: swap.sql (also used when restoring a dump built by CI).

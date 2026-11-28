@@ -2,7 +2,8 @@
 -- Works with osm2pgsql 1.9+ and 2.x. Tables go to the schema given with --schema (places_new).
 --
 -- poi        one row per (object, type); an object can have several types (e.g. fuel + lpg)
--- settlement city / town / village / hamlet / suburb nodes, for the "near" field
+-- settlement city / town / village / hamlet / suburb nodes, for the "near" field and "did you mean" (variants:
+--            the other names of the place, see name_variants)
 -- road       motorways and expressways (trunk + motorroad=yes) and their slip roads (link=true);
 --            staging only, dropped by post.sql
 --
@@ -36,6 +37,8 @@ tables.settlement = osm2pgsql.define_table({
         { column = 'name', type = 'text', not_null = true },
         { column = 'place', type = 'text', not_null = true },
         { column = 'population', type = 'int4' },
+        -- Other names (name:de, name:it, alt_name, the parts of "Bruneck - Brunico", ...): a JSON array or NULL.
+        { column = 'variants', type = 'jsonb' },
         { column = 'geom', type = 'point', projection = 4326, not_null = true },
     },
     indexes = {},
@@ -117,6 +120,34 @@ local TRUCK_PATTERNS = {
 
 -- Same as the Overpass "near" lookup in internal/geo/placeinfo.go.
 local SETTLEMENT = { city = true, town = true, village = true, hamlet = true, suburb = true }
+
+-- The other names a place is searched by (the places server's "did you mean", for a name Nominatim didn't find):
+-- the languages of the region and English, alt_name and the like (several separated by ';'), and the parts of a
+-- bilingual name ("Bruneck - Brunico", "Bozen / Bolzano"). post.sql's name_variant table repeats this for ski areas.
+local VARIANT_KEYS = { 'name:sl', 'name:de', 'name:it', 'name:en', 'name:fr', 'name:hu', 'name:hr', 'int_name',
+    'alt_name', 'official_name', 'short_name', 'loc_name' }
+
+local function name_variants(tags)
+    local seen, out = { [tags.name] = true }, {}
+    local function add(v)
+        v = v and v:match('^%s*(.-)%s*$')
+        if v and v ~= '' and not seen[v] then
+            seen[v] = true
+            out[#out + 1] = v
+        end
+    end
+    for _, k in ipairs(VARIANT_KEYS) do
+        if tags[k] then
+            for part in tags[k]:gmatch('[^;]+') do add(part) end
+        end
+    end
+    local bilingual = (tags.name:gsub(' / ', ' - '))
+    if bilingual:find(' %- ') then
+        for part in (bilingual .. ' - '):gmatch('(.-) %- ') do add(part) end
+    end
+    if #out == 0 then return nil end
+    return out
+end
 
 local function add(list, value)
     for _, v in ipairs(list) do
@@ -218,6 +249,7 @@ function osm2pgsql.process_node(object)
             name = tags.name,
             place = tags.place,
             population = parse_population(tags.population),
+            variants = name_variants(tags),
             geom = object:as_point(),
         })
     end
