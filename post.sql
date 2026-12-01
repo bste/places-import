@@ -44,12 +44,27 @@ ANALYZE road; ANALYZE services;
 --    motorway/expressway or its slip road (some city stations are wrongly mapped
 --    as highway=services), or within 30 m of a carriageway.
 DELETE FROM services s
- WHERE NOT EXISTS (SELECT 1 FROM road r WHERE ST_DWithin(r.geom, s.geom, 250));
+ WHERE NOT EXISTS (SELECT 1 FROM road r WHERE NOT r.extra AND ST_DWithin(r.geom, s.geom, 250));
 UPDATE poi p
    SET tags = p.tags || '{"bste:motorway": "yes"}'
  WHERE p.type IN ('fuel', 'lpg')
    AND (EXISTS (SELECT 1 FROM services s WHERE ST_DWithin(s.geom, p.geom, 100))
-     OR EXISTS (SELECT 1 FROM road r WHERE NOT r.link AND ST_DWithin(r.geom, p.geom, 30)));
+     OR EXISTS (SELECT 1 FROM road r WHERE NOT r.link AND NOT r.extra AND ST_DWithin(r.geom, p.geom, 30)));
+
+-- 3. Road numbers for the route's toll sections (the places server's route tool, 1 Dec): the carriageways (no slip
+--    roads) that have a number or are a named tunnel, simplified to about 10 m. The server finds the numbers along
+--    a route's toll stretches here (openrouteservice gives none), and a toll tunnel by its name.
+CREATE TABLE motorway_ref AS
+SELECT nullif(trim(ref), '')     AS ref,
+       nullif(trim(int_ref), '') AS int_ref,
+       CASE WHEN tunnel THEN nullif(trim(name), '') END AS tunnel_name,
+       ST_Simplify(geom::geometry, 0.0001)::geography AS geom
+  FROM road
+ WHERE NOT link
+   AND (nullif(trim(ref), '') IS NOT NULL OR nullif(trim(int_ref), '') IS NOT NULL
+        OR (tunnel AND nullif(trim(name), '') IS NOT NULL));
+CREATE INDEX motorway_ref_geom_idx ON motorway_ref USING gist (geom);
+ANALYZE motorway_ref;
 
 DROP TABLE road;
 DROP TABLE services;

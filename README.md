@@ -37,6 +37,10 @@ download → filter → merge → osm2pgsql → post.sql    docker pull places-d
      – indexed by their first letters, for "did you mean" ("Brunica" → Brunico, "Krobplatz" → Kronplatz);
    - sets `bste:motorway=yes` on fuel stations within 250 m of `highway=services`/`rest_area` or 60 m of a
      motorway or trunk + `motorroad=yes` road (`places.lua` already sets `bste:truck_only=yes`);
+   - writes `motorway_ref`: the carriageways of motorways and expressways that have a road number (`ref`, `int_ref`)
+     or are a named tunnel, plus toll tunnels on other roads (`toll=yes`, e.g. the Felbertauerntunnel on the B108),
+     simplified to about 10 m. The places server reads it for the road numbers and toll tunnels of a route's toll
+     sections (openrouteservice gives none);
    - writes `coverage` (one row per extract plus the unioned row `ALL`) and `meta` (import time, OSM data time).
 5. `ski.sql` writes the public files `ski-areas.json` and `ski-lifts.json` (see [Ski-area file](#ski-area-file)) and the staging tables
    it needs (`ski_poly`, `country`, `lift_station`) are dropped. If it fails, the import goes on without the file.

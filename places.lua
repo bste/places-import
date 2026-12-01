@@ -4,8 +4,10 @@
 -- poi        one row per (object, type); an object can have several types (e.g. fuel + lpg)
 -- settlement city / town / village / hamlet / suburb nodes, for the "near" field and "did you mean" (variants:
 --            the other names of the place, see name_variants)
--- road       motorways and expressways (trunk + motorroad=yes) and their slip roads (link=true);
---            staging only, dropped by post.sql
+-- road       motorways and expressways (trunk + motorroad=yes) and their slip roads (link=true), with their road
+--            numbers (ref, int_ref), name and tunnel flag; plus toll tunnels on other roads (extra=true, e.g. the
+--            Felbertauerntunnel on the B108). Staging: post.sql keeps the numbered and named-tunnel stretches as
+--            motorway_ref (the route's toll roads, 1 Dec) and drops the rest
 --
 -- Types and flags follow the places server's Overpass code (internal/geo in the private repo: PlaceFilters, stations.go),
 -- so local and Overpass answers match.
@@ -49,6 +51,11 @@ tables.road = osm2pgsql.define_table({
     ids = { type = 'way', id_column = 'osm_id' },
     columns = {
         { column = 'link', type = 'bool', not_null = true },
+        { column = 'extra', type = 'bool', not_null = true }, -- a toll tunnel on another road: not for the fuel rule
+        { column = 'ref', type = 'text' },
+        { column = 'int_ref', type = 'text' },
+        { column = 'name', type = 'text' },
+        { column = 'tunnel', type = 'bool', not_null = true },
         { column = 'geom', type = 'linestring', projection = 4326, not_null = true },
     },
     indexes = {},
@@ -294,10 +301,18 @@ function osm2pgsql.process_way(object)
     end
 
     local hw = tags.highway
+    local tunnel = tags.tunnel ~= nil and tags.tunnel ~= 'no'
+    local road = { ref = tags.ref, int_ref = tags.int_ref, name = tags.name, tunnel = tunnel, extra = false }
     if hw == 'motorway' or (hw == 'trunk' and tags.motorroad == 'yes') then
-        tables.road:insert({ link = false, geom = object:as_linestring() })
+        road.link, road.geom = false, object:as_linestring()
+        tables.road:insert(road)
     elseif hw == 'motorway_link' or (hw == 'trunk_link' and tags.motorroad == 'yes') then
-        tables.road:insert({ link = true, geom = object:as_linestring() })
+        road.link, road.geom = true, object:as_linestring()
+        tables.road:insert(road)
+    elseif hw and tunnel and tags.toll == 'yes' then
+        -- A toll tunnel on an ordinary road (Felbertauerntunnel, B108): named in the route's toll sections.
+        road.link, road.extra, road.geom = false, true, object:as_linestring()
+        tables.road:insert(road)
     end
 
     if is_services(tags) then
