@@ -68,6 +68,7 @@ for f in "${pbfs[@]}"; do
     n/place=city,town,village,hamlet,suburb \
     w/highway=motorway \
     w/motorroad=yes \
+    w/toll=yes \
     nwr/highway=services,rest_area \
     nwr/landuse=winter_sports \
     w/aerialway=cable_car,gondola,mixed_lift,chair_lift,drag_lift,t-bar,j-bar,platter,rope_tow \
