@@ -33,8 +33,9 @@ else
       [[ -f "$f" ]] && cond=(-z "$f")   # download only when Geofabrik has a newer file
       log "download $url"
       # -R keeps the server's time on the file, so -z compares against Geofabrik's date.
-      # Retries: a short outage (connection refused, 5xx) must not end a multi-hour run.
-      curl -fsSL -R -A "$UA" --retry 6 --retry-delay 60 --retry-all-errors --connect-timeout 30         "${cond[@]}" -o "$f.part" "$url"
+      # Retries: an outage (connection refused, 5xx) must not end a multi-hour run; 12 tries 5 minutes apart last an hour.
+      curl -fsSL -R -A "$UA" --retry 12 --retry-delay 300 --retry-all-errors --connect-timeout 30 \
+        "${cond[@]}" -o "$f.part" "$url"
       if [[ -s "$f.part" ]]; then mv "$f.part" "$f"; else rm -f "$f.part"; fi
     done
     pbfs+=("$name-latest.osm.pbf")
