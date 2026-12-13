@@ -118,6 +118,18 @@ local LIFT = {
     ['t-bar'] = true, ['j-bar'] = true, platter = true, rope_tow = true,
 }
 
+-- Lifts that don't run any more or aren't built yet, but are still mapped as aerialway=* (keep in sync with
+-- ClosedLift in internal/geo/stations.go). Not used: construction=* (often the year a running lift was built)
+-- and opening_hours or seasonal (a lift that is closed for the summer is still a lift).
+local CLOSED_LIFT_KEYS = { 'disused', 'abandoned', 'demolished', 'removed', 'razed', 'ruins', 'proposed', 'planned' }
+
+local function closed_lift(tags)
+    for _, k in ipairs(CLOSED_LIFT_KEYS) do
+        if tags[k] == 'yes' then return true end
+    end
+    return tags.operational_status == 'out_of_order' or tags.status == 'abandoned'
+end
+
 -- Keep in sync with reTruckOnly in internal/geo/stations.go:
 --   \bAS ?24\b | tankpool ?24 | \bIDS\b | truck ?only | nur lkw
 -- (Lua patterns; %f[...] is a word boundary.)
@@ -284,7 +296,7 @@ function osm2pgsql.process_way(object)
         insert_poi(object, types, geom)
     end
 
-    if LIFT[tags.aerialway] and tags.access ~= 'private' and tags.access ~= 'no' then
+    if LIFT[tags.aerialway] and not closed_lift(tags) and tags.access ~= 'private' and tags.access ~= 'no' then
         local lt = {}
         for k, v in pairs(tags) do lt[k] = v end
         tables.lift:insert({ name = tags.name, tags = lt, geom = object:as_linestring() })
