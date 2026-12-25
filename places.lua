@@ -175,8 +175,32 @@ local function add(list, value)
     list[#list + 1] = value
 end
 
+-- Public toilets, and thermal baths / spas / saunas / hot springs (keep in sync with PlaceFilters and
+-- SpaForGuestsOnly in internal/geo/overpass.go). A water park only when it is also a spa: spa=yes, sauna=yes or a
+-- name that says so. Spas for a hotel's or club's guests only are left out (access=private/no: see insert_poi).
+local SPA_NAMES = { 'term', 'therm', 'wellness', 'fürdő', 'toplice', 'banja' }
+local SPA_GUESTS = { customers = true, permit = true, members = true, residents = true }
+
+local function is_spa(tags)
+    if SPA_GUESTS[tags.access] then return false end
+    if tags.leisure == 'spa' or tags.leisure == 'sauna' or tags.amenity == 'public_bath'
+        or tags.natural == 'hot_spring' then
+        return true
+    end
+    if tags.leisure ~= 'water_park' then return false end
+    if tags.spa == 'yes' or tags.sauna == 'yes' then return true end
+    -- Only A-Z: lower() depends on the locale and can damage the bytes of accented letters.
+    local name = (tags.name or ''):gsub('[A-Z]', string.lower)
+    for _, w in ipairs(SPA_NAMES) do
+        if name:find(w, 1, true) then return true end
+    end
+    return false
+end
+
 local function poi_types(tags)
     local t = {}
+    if tags.amenity == 'toilets' then add(t, 'toilets') end
+    if is_spa(tags) then add(t, 'spa') end
     if tags.tourism == 'camp_site' then add(t, 'campsite') end
     if tags.tourism == 'caravan_site' then
         -- Overpass returns caravan sites for both types

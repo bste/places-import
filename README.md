@@ -1,7 +1,8 @@
 # places-import
 
 Weekly import of motorhome places from OpenStreetMap into a PostGIS database: campsites, motorhome stopovers,
-dump stations, drinking water, fuel and LPG stations, ski areas and lifts, for all of Europe. It feeds the places
+dump stations, drinking water, fuel and LPG stations, public toilets, thermal baths and spas,
+ski areas and lifts, for all of Europe. It feeds the places
 server of [Halta](https://halta.camp), a motorhome assistant (the server itself is in a private repository).
 
 Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database
@@ -61,6 +62,8 @@ Types in `poi.type`:
 | `water` | `amenity=drinking_water`, `amenity=water_point` |
 | `fuel` | `amenity=fuel` |
 | `lpg` | `amenity=fuel` + `fuel:lpg=yes` (the station is also in `fuel`) |
+| `toilets` | `amenity=toilets` |
+| `spa` | `leisure=spa`/`sauna`, `amenity=public_bath`, `natural=hot_spring`; `leisure=water_park` only with `spa=yes`, `sauna=yes` or a name with term/therm/wellness/fürdő/toplice/banja; not with `access=customers/permit/members/residents` |
 | `ski_area` | `landuse=winter_sports` |
 | `ski_lift` | `aerialway=cable_car/gondola/mixed_lift/chair_lift/drag_lift/t-bar/j-bar/platter/rope_tow`, at the line's start point (the bottom station; staging table `lift`, turned into points by `post.sql`, which also stores the line's end point, the top station, in the tags `top_lat`/`top_lon`); not lifts marked as closed for good or not built yet (`disused`, `abandoned`, `demolished`, `removed`, `razed`, `ruins`, `proposed` or `planned` = `yes`, `operational_status=out_of_order`, `status=abandoned`) |
 
