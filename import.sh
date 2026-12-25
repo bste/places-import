@@ -63,7 +63,9 @@ for f in "${pbfs[@]}"; do
   log "filter $f"
   osmium tags-filter "$f" \
     nwr/tourism=camp_site,caravan_site \
-    nwr/amenity=sanitary_dump_station,drinking_water,water_point,fuel \
+    nwr/amenity=sanitary_dump_station,drinking_water,water_point,fuel,toilets,public_bath \
+    nwr/leisure=spa,sauna,water_park \
+    nwr/natural=hot_spring \
     nwr/sanitary_dump_station=yes,customers \
     nwr/motorhome=yes,designated \
     n/place=city,town,village,hamlet,suburb \
