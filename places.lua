@@ -197,8 +197,17 @@ local function is_spa(tags)
     return false
 end
 
+-- Rubbish points (keep in sync with PlaceFilters and ResidentsOnlyRubbish in internal/geo/overpass.go): waste points
+-- and recycling containers, not street bins or recycling centres, and not those for residents only (access=private/no:
+-- see insert_poi).
+local function is_rubbish(tags)
+    if tags.access == 'residents' then return false end
+    return tags.amenity == 'waste_disposal' or (tags.amenity == 'recycling' and tags.recycling_type == 'container')
+end
+
 local function poi_types(tags)
     local t = {}
+    if is_rubbish(tags) then add(t, 'rubbish') end
     if tags.amenity == 'toilets' then add(t, 'toilets') end
     if is_spa(tags) then add(t, 'spa') end
     if tags.tourism == 'camp_site' then add(t, 'campsite') end
