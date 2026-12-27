@@ -65,6 +65,7 @@ for f in "${pbfs[@]}"; do
     nwr/tourism=camp_site,caravan_site \
     nwr/amenity=sanitary_dump_station,drinking_water,water_point,fuel,toilets,public_bath,waste_disposal,recycling \
     nwr/leisure=spa,sauna,water_park \
+    nwr/shop=supermarket,convenience \
     nwr/natural=hot_spring \
     nwr/sanitary_dump_station=yes,customers \
     nwr/motorhome=yes,designated \
