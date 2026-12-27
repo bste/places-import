@@ -65,6 +65,7 @@ Types in `poi.type`:
 | `toilets` | `amenity=toilets` |
 | `spa` | `leisure=spa`/`sauna`, `amenity=public_bath`, `natural=hot_spring`; `leisure=water_park` only with `spa=yes`, `sauna=yes` or a name with term/therm/wellness/fürdő/toplice/banja; not with `access=customers/permit/members/residents` |
 | `rubbish` | `amenity=waste_disposal`; `amenity=recycling` with `recycling_type=container`; not with `access=residents` |
+| `supermarket` | `shop=supermarket`, `shop=convenience`; not on an object that is also `amenity=fuel` or has `tourism` |
 | `ski_area` | `landuse=winter_sports` |
 | `ski_lift` | `aerialway=cable_car/gondola/mixed_lift/chair_lift/drag_lift/t-bar/j-bar/platter/rope_tow`, at the line's start point (the bottom station; staging table `lift`, turned into points by `post.sql`, which also stores the line's end point, the top station, in the tags `top_lat`/`top_lon`); not lifts marked as closed for good or not built yet (`disused`, `abandoned`, `demolished`, `removed`, `razed`, `ruins`, `proposed` or `planned` = `yes`, `operational_status=out_of_order`, `status=abandoned`) |
 

@@ -233,8 +233,16 @@ local function is_named_stopover(tags)
     return false
 end
 
+-- Food shops (keep in sync with PlaceFilters in internal/geo/overpass.go). Not the shop of a fuel station or campsite
+-- mapped on the same object: that one is the station or the campsite.
+local function is_supermarket(tags)
+    if tags.amenity == 'fuel' or tags.tourism then return false end
+    return tags.shop == 'supermarket' or tags.shop == 'convenience'
+end
+
 local function poi_types(tags)
     local t = {}
+    if is_supermarket(tags) then add(t, 'supermarket') end
     if is_rubbish(tags) then add(t, 'rubbish') end
     if tags.amenity == 'toilets' then add(t, 'toilets') end
     if is_spa(tags) then add(t, 'spa') end
