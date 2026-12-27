@@ -205,6 +205,34 @@ local function is_rubbish(tags)
     return tags.amenity == 'waste_disposal' or (tags.amenity == 'recycling' and tags.recycling_type == 'container')
 end
 
+-- A motorhome stopover mapped only as a dump station, by its name (keep in sync with NamedStopover in
+-- internal/geo/overpass.go). A lifecycle tag (disused:tourism …) wins over the name. Lower case is done for A-Z only:
+-- string.lower depends on the locale and can break UTF-8.
+local STOP_NAMES = { 'stellplatz', 'area sosta', 'sosta camper', 'area camper', 'aire de camping.?car',
+    'postajališče za avtodome' }
+local EMPTYING_NAMES = { 'entsorg', 'versorg', 'dump', 'scarico', 'vidange', 'service', 'station', 'borne', 'izpust',
+    'praznj' }
+
+local function is_named_stopover(tags)
+    if tags.tourism then return false end
+    local dump = tags.sanitary_dump_station
+    if not (tags.amenity == 'sanitary_dump_station'
+            or (tags.amenity == nil and (dump == 'yes' or dump == 'customers'))) then
+        return false
+    end
+    for _, p in ipairs({ 'disused', 'abandoned', 'was', 'demolished', 'razed', 'removed' }) do
+        if tags[p .. ':tourism'] or tags[p .. ':amenity'] then return false end
+    end
+    local name = (tags.name or ''):gsub('[A-Z]', string.lower)
+    for _, w in ipairs(EMPTYING_NAMES) do
+        if name:find(w) then return false end
+    end
+    for _, w in ipairs(STOP_NAMES) do
+        if name:find(w) then return true end
+    end
+    return false
+end
+
 local function poi_types(tags)
     local t = {}
     if is_rubbish(tags) then add(t, 'rubbish') end
@@ -223,6 +251,7 @@ local function poi_types(tags)
         or tags.sanitary_dump_station == 'yes' or tags.sanitary_dump_station == 'customers' then
         add(t, 'dump_station')
     end
+    if is_named_stopover(tags) then add(t, 'motorhome_stop') end
     if tags.amenity == 'drinking_water' or tags.amenity == 'water_point' then add(t, 'water') end
     -- Water for a motorhome tank also at dump stations, caravan sites, campsites
     -- and camper stops with drinking water (same as the Overpass filters).
